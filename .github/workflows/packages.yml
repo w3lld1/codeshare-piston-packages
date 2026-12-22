@@ -1,0 +1,71 @@
+name: Packages
+
+# Builds the packages, runs them in Piston and, on main, publishes the release named in RELEASE if it does not exist yet.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          set -euo pipefail
+          docker pull -q "$(cat PISTON_IMAGE)"
+          for dir in packages/*/*; do bash build.sh "${dir#packages/}"; done
+      - name: Start Piston on the packages just built
+        run: |
+          set -euo pipefail
+          bash make-index.sh http://host.docker.internal:8000 > dist/index
+          (cd dist && nohup python3 -m http.server 8000 >/tmp/http.log 2>&1 &)
+          docker run -d --name piston --privileged --add-host host.docker.internal:host-gateway \
+            -e PISTON_REPO_URL=http://host.docker.internal:8000/index \
+            -e PISTON_RUN_MEMORY_LIMIT=268435456 -e PISTON_COMPILE_MEMORY_LIMIT=536870912 \
+            -e PISTON_DISABLE_NETWORKING=true -e PISTON_MAX_CONCURRENT_JOBS=32 \
+            --tmpfs /piston/jobs:size=128M --ulimit nofile=65536:65536 --pids-limit 1024 \
+            -p 127.0.0.1:2000:2000 "$(cat PISTON_IMAGE)"
+          for _ in $(seq 1 60); do curl -sf http://localhost:2000/api/v2/runtimes >/dev/null && exit 0; sleep 1; done
+          docker logs piston; exit 1
+      - name: Test
+        run: node test/run.mjs
+      - name: Java takes classes from the shipped archive
+        run: |
+          docker exec -w /tmp piston bash -c '
+            set -e
+            cd "$(mktemp -d)"; echo "class M { public static void main(String[] a) {} }" > M.java
+            d=/piston/packages/java/25.0.5
+            $d/bin/java -XX:+UseSerialGC -XX:SharedArchiveFile=$d/app.jsa -Xlog:class+load:file=load.txt M.java
+            n=$(grep -c "shared objects file (top)" load.txt); echo "$n classes from app.jsa"; [ "$n" -gt 500 ]'
+      - name: Piston log
+        if: failure()
+        run: docker logs --tail 100 piston
+      - name: Publish the release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$(cat RELEASE)"
+          if gh release view "$tag" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release $tag exists: nothing to publish (change RELEASE for a new one)."; exit 0
+          fi
+          bash make-index.sh "https://github.com/$REPO/releases/download/$tag" > dist/index
+          cat dist/index
+          gh release create "$tag" dist/index dist/*.pkg.tar.gz --repo "$REPO" --target "$GITHUB_SHA" --title "$tag" \
+            --notes "Piston package index: PISTON_REPO_URL=https://github.com/$REPO/releases/download/$tag/index"

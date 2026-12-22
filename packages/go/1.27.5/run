@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+mv "$1" "$1.go"
+shift
+# The package is read-only in a job and Go writes to its cache, so the job gets a folder of links to the shipped one.
+cp -rs "$(dirname "${BASH_SOURCE[0]}")/gocache" .gocache
+# "Trimmed just now": otherwise Go walks the whole cache on every run once the package is a day old.
+printf '%(%s)T' -1 > .gocache/trim.txt
+GOCACHE=$PWD/.gocache go run *.go "$@"

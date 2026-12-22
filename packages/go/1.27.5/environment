@@ -1,0 +1,4 @@
+export PATH=$PWD/go/bin:$PATH
+export GOPATH=$PWD/gopath
+export CGO_ENABLED=0
+export GOTOOLCHAIN=local

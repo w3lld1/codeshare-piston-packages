@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+mv "$1" "$1.java"
+filename=$1.java
+shift
+# Xlog:disable: the JVM would print notes about the archive into the program's own output.
+java -XX:+UseSerialGC -XX:SharedArchiveFile="$(dirname "${BASH_SOURCE[0]}")/app.jsa" -Xlog:disable \
+  -Dstdin.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 "$filename" "$@"

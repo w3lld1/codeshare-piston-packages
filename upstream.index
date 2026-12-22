@@ -1,0 +1,13 @@
+freebasic,1.9.0,527351551d7909a6cd59805d9d962c1590ae581a014b7e4eb89488924769c855,https://github.com/engineer-man/piston/releases/download/pkgs/freebasic-1.9.0.pkg.tar.gz
+gcc,10.2.0,a3ffa0672b992ee772217c64080671f5a4ee1250fea19ac2c8d5205a5682bdb3,https://github.com/engineer-man/piston/releases/download/pkgs/gcc-10.2.0.pkg.tar.gz
+go,1.16.2,328492dfad3281453fc27e464fb007a9a7784c6a3cf0a97c755d7727ccc66cc2,https://github.com/engineer-man/piston/releases/download/pkgs/go-1.16.2.pkg.tar.gz
+java,15.0.2,f695d4ae1a8c783a9bcdd31f23795a980d938e50260254cf6a95560622c092f7,https://github.com/engineer-man/piston/releases/download/pkgs/java-15.0.2.pkg.tar.gz
+kotlin,1.8.20,2558065e1e76452c845cb92743f428f77ccc85c7aecf4fe14ac9ee0d49afef86,https://github.com/engineer-man/piston/releases/download/pkgs/kotlin-1.8.20.pkg.tar.gz
+mono,6.12.0,ba8d2a47a77068831ee8a9403510d13cb8a2015e6753b62e49fe98c15d24304b,https://github.com/engineer-man/piston/releases/download/pkgs/mono-6.12.0.pkg.tar.gz
+node,20.11.1,69e009f54ca8118418c994945d9852f025ea212519ea3bf85188c2133b388243,https://github.com/engineer-man/piston/releases/download/pkgs/node-20.11.1.pkg.tar.gz
+pascal,3.2.2,1bfc21b019d23d2dddb629c949866820b0897f3040887efbd0a8386369b1f6a3,https://github.com/engineer-man/piston/releases/download/pkgs/pascal-3.2.2.pkg.tar.gz
+php,8.2.3,d0458dcc38a7c3f3484485394f71bd868f2cbb05767336a2bb89a40cbeed2a12,https://github.com/engineer-man/piston/releases/download/pkgs/php-8.2.3.pkg.tar.gz
+python,3.12.0,abc40b3231fc7e713799da2cd79844545c72b3904a4d2ffcc28c4d133ed21d0b,https://github.com/engineer-man/piston/releases/download/pkgs/python-3.12.0.pkg.tar.gz
+rust,1.68.2,aa7dcd886dc8539fc469962a99ff7667e07d0ae60ac772df19ec0b87a0809998,https://github.com/engineer-man/piston/releases/download/pkgs/rust-1.68.2.pkg.tar.gz
+sqlite3,3.36.0,dae31994c8371c6edca7c35dba27388890f7acd5e07cee396ecd70868cb1f71f,https://github.com/engineer-man/piston/releases/download/pkgs/sqlite3-3.36.0.pkg.tar.gz
+typescript,5.0.3,b530d429397169ece55673cebac85a9eb49b7c204b188848d2f9a376c80adff8,https://github.com/engineer-man/piston/releases/download/pkgs/typescript-5.0.3.pkg.tar.gz
