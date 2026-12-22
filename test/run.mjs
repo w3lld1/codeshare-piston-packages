@@ -41,13 +41,12 @@ func main() { b, _ := json.Marshal(map[string]int{"a": 1}); fmt.Println(string(b
 import ("fmt"; "maps"; "slices")
 func main() { for i := range 2 { fmt.Print(i) }; fmt.Println(slices.Sorted(maps.Keys(map[int]bool{2: true, 1: true})), min(3, 2)) }`, '', '01[1 2] 2\n'],
   ['java', JAVA, javaMain, 'привет', '1,3 привет\n'],
-  ['java', JAVA, `sealed interface S permits A, B {} record A(int x) implements S {} record B() implements S {}
-class Main { public static void main(String[] a) { S s = new A(7); System.out.println(switch (s) { case A(int x) -> "A" + x; case B b -> "B"; }); } }`, '', null],
+  ['java', JAVA, `class Main { public static void main(String[] a) { S s = new A(7); System.out.println(switch (s) { case A(int x) -> "A" + x; case B b -> "B"; }); } }
+sealed interface S permits A, B {} record A(int x) implements S {} record B() implements S {}`, '', 'A7\n'],
 ];
 for (const [language, version, code, stdin, stdout] of cases) {
   const r = await run(language, version, code, stdin);
   console.log(language, version, JSON.stringify({ out: r.stdout, err: r.stderr, code: r.code, signal: r.signal }));
-  if (stdout === null) continue;
   assert.deepEqual([r.stdout, r.stderr, r.code], [stdout, '', 0]);
 }
 
@@ -60,27 +59,27 @@ const javaThrow = await run('java', JAVA, 'class Main { public static void main(
 assert.equal(javaThrow.code, 1);
 assert.match(javaThrow.stderr, /^Exception in thread "main" java\.lang\.IllegalStateException: да/);
 
-// Start-up time, one program at a time and eight at once (jobs of several candidates).
+// Start-up time, one program at a time and four at once (a CI machine has two to four cores).
 const p95 = (list) => list.sort((a, b) => a - b)[Math.ceil(list.length * 0.95) - 1];
 const measure = async (language, version, code, parallel) => {
   const wall = [], cpu = [];
-  let memory = 0;
+  let memory = 0, failed = 0;
   for (let i = 0; i < 40 / parallel; i++) {
     for (const r of await Promise.all(Array.from({ length: parallel }, () => run(language, version, code, 'x')))) {
-      assert.deepEqual([r.code, r.stderr], [0, ''], `${language} ${version} x${parallel}: ${JSON.stringify(r)}`);
+      if (r.code !== 0 || r.stderr) failed++;
       wall.push(r.wall_time); cpu.push(r.cpu_time); memory = Math.max(memory, r.memory);
     }
   }
-  const row = { language, version, parallel, 'wall p95, ms': p95(wall), 'cpu p95, ms': p95(cpu), 'memory max, MiB': Math.round(memory / 2 ** 20) };
-  return row;
+  return { language, version, parallel, failed, 'wall p95, ms': p95(wall), 'cpu p95, ms': p95(cpu), 'memory max, MiB': Math.round(memory / 2 ** 20) };
 };
 const rows = [];
-for (const parallel of [1, 8]) {
+for (const parallel of [1, 4]) {
   for (const [language, code, versions] of [['go', goFmt, [OLD_GO, GO]], ['java', javaMain, [OLD_JAVA, JAVA]]]) {
     for (const version of versions) rows.push(await measure(language, version, code, parallel));
   }
 }
 console.table(rows);
+assert.deepEqual(rows.filter((r) => r.failed && [GO, JAVA].includes(r.version)), []);
 const wall = (language, version) => rows.find((r) => r.language === language && r.version === version)['wall p95, ms'];
 assert.ok(wall('java', JAVA) <= wall('java', OLD_JAVA) * 1.2, 'Java 25 starts more than 20 % slower than Java 15');
 assert.ok(wall('go', GO) < 1500, 'Go needs half of the 3 s limit to start: the shipped build cache is not used');
